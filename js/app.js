@@ -740,11 +740,13 @@ function manualeHaPriorita(){
    PAD CONDIVISO
    Con un codice sessione, tutti i dispositivi vedono lo stesso pad:
    chi tocca un comando lo cambia per tutti, e vince l'ultimo tocco.
-   Lettura ogni 2 s; scrittura solo quando qualcuno tocca qualcosa,
+   Lettura ogni secondo (più fitta subito dopo un cambio); scrittura solo quando qualcuno tocca qualcosa,
    raggruppata in 400 ms cosi' un fader trascinato manda un invio solo.
    La rete puo' solo aggiungere: senza rete ognuno continua in locale.
    ============================================================ */
-const COND_OGNI = 2000;
+const COND_OGNI = 1000;
+const COND_SVELTO = 300;        // per qualche secondo dopo un cambio: chi trascina un fader si sente subito
+const COND_SVELTO_PER = 8000;
 const COND_RAGGRUPPA = 400;
 
 function condId(){
@@ -819,6 +821,7 @@ async function condLeggi(){
     if(!j || !j.aggiornatoIl) return;                    // mai scritto nulla: nulla da applicare
     if(j.aggiornatoIl===S.cond.ultimoVisto) return;      // identico all'ultima lettura
     S.cond.ultimoVisto=j.aggiornatoIl;
+    S.cond.svelto=Date.now()+COND_SVELTO_PER;
     condApplica(j.stato);
   }catch(e){ clearTimeout(sc); S.cond.errori++; }
 }
@@ -842,7 +845,7 @@ async function condScrivi(){
 function condCiclo(){
   clearTimeout(S.cond.timer);
   if(!S.segui) return;
-  condLeggi().finally(()=>{ if(S.segui) S.cond.timer=setTimeout(condCiclo,COND_OGNI); });
+  condLeggi().finally(()=>{ if(S.segui) S.cond.timer=setTimeout(condCiclo,(S.cond.svelto||0)>Date.now()?COND_SVELTO:COND_OGNI); });
 }
 function condAvvia(){ S.cond.ultimoVisto=null; condCiclo(); }
 function condFerma(){ clearTimeout(S.cond.timer); clearTimeout(S.cond.scrittura); S.cond.timer=null; }
