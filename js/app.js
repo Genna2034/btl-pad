@@ -775,7 +775,8 @@ function condApplica(f){
   try{
     const imp=(id,val,testo)=>{const e=$(id); if(e){ e.value=val; const v=$(id+"V"); if(v) v.textContent=testo; }};
     if(typeof f.master==="number" && f.master!==S.masterDb){
-      S.masterDb=Math.max(-60,Math.min(12,f.master)); imp("#mst",S.masterDb,testoDb(S.masterDb)); applicaMaster(); }
+      S.masterDb=Math.max(-60,Math.min(12,f.master)); imp("#mst",S.masterDb,testoDb(S.masterDb));
+      applicaMaster(typeof f.rampa==="number" ? Math.max(0,Math.min(10,f.rampa)) : 0); }
     if(typeof f.spazio==="number" && f.spazio!==S.rv){
       S.rv=f.spazio; imp("#rv",Math.round(S.rv*100),String(Math.round(S.rv*100)));
       if(S.wet) S.wet.gain.setTargetAtTime(S.rv,S.ctx.currentTime,.15); }
@@ -969,10 +970,12 @@ function aggiornaSchedaSistema(){
    ============================================================ */
 /* Master in dB: da -60 (silenzio) a +12. Siede prima del limitatore, come il
    vecchio guadagno, cosi' spingere non puo' mai superare il fondo scala. */
-function applicaMaster(){
+/* durata>0: discesa o risalita morbida in quei secondi (il pad che si
+   abbassa sotto una base e risale quando finisce) */
+function applicaMaster(durata){
   if(!S.uscitaNodo) return;
   const lin = S.masterDb<=-60 ? 0 : Math.pow(10,S.masterDb/20);
-  S.uscitaNodo.gain.setTargetAtTime(lin,S.ctx.currentTime,.03);
+  S.uscitaNodo.gain.setTargetAtTime(lin,S.ctx.currentTime, durata>0 ? durata/3.5 : .03);
 }
 function applicaGuadagno(){ applicaMaster(); }
 function testoDb(v){ return v<=-60 ? "−∞ dB" : (v>0?"+":"")+v.toFixed(1)+" dB"; }
